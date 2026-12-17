@@ -1,0 +1,150 @@
+name: pi-agent
+
+# Агент pi по команде в комментарии issue / PR (/pi или /pi-agent).
+# Описание — в README.md, раздел «Агент pi в GitHub Actions».
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  pi:
+    # Грубый фильтр: доверенный автор (репозиторий публичный — только владелец),
+    # не бот, в тексте есть команда. Точная проверка команды — шаг «Разобрать команду».
+    # Секреты на PR из fork не отдаются: запускать может только elimental,
+    # а issue_comment всегда выполняется в контексте основной ветки.
+    if: >-
+      github.event.comment.user.login == 'elimental' &&
+      github.event.comment.user.type != 'Bot' &&
+      contains(github.event.comment.body, '/pi')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: pi-agent-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
+    env:
+      PI_VERSION: "1.10.0"
+      AGENT_MODEL: Router-Cheap/claude-sonnet-5-5
+      NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+      # Тело комментария — недоверенный текст: только через env, не в run через ${{ }}.
+      COMMENT_BODY: ${{ github.event.comment.body }}
+      COMMENT_URL: ${{ github.event.comment.html_url }}
+      COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+      REVIEW_PATH: ${{ github.event.comment.path }}
+      REVIEW_DIFF_HUNK: ${{ github.event.comment.diff_hunk }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Разобрать команду
+        id: cmd
+        run: |
+          if printf '%s' "$COMMENT_BODY" | grep -qE '^[[:space:]]*/(pi|pi-agent)([[:space:]]|$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Команды /pi или /pi-agent в начале комментария нет, модель не вызывается."
+          fi
+
+      # Ветки и PR агент отправляет токеном AGENT_GITHUB_TOKEN (fine-grained PAT):
+      # только так на его PR запускаются CI и ревью.
+      - uses: actions/checkout@v5
+        if: steps.cmd.outputs.run == 'true'
+        with:
+          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        if: steps.cmd.outputs.run == 'true'
+        with:
+          node-version: "24"
+
+      # Версия закреплена, чтобы новый выпуск pi не менял поведение незаметно.
+      # Скиллы лежат в .agents/skills репозитория, отдельная установка не нужна.
+      - name: Установить pi
+        if: steps.cmd.outputs.run == 'true'
+        run: npm install --global "@earendil-works/pi-coding-agent@${PI_VERSION}"
+
+      - name: Настроить провайдера и git
+        if: steps.cmd.outputs.run == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/pi-agent-dir"
+          cp .github/pi/models.json "$RUNNER_TEMP/pi-agent-dir/models.json"
+          git config user.name "pi-agent"
+          git config user.email "pi-agent@users.noreply.github.com"
+
+      - name: Подготовить запрос
+        if: steps.cmd.outputs.run == 'true'
+        run: |
+          TASK=$(printf '%s' "$COMMENT_BODY" | sed -E '1s#^[[:space:]]*/(pi-agent|pi)[[:space:]]*##')
+          # Скиллы проекта (disable-model-invocation) вызываются только как /skill:имя.
+          # Короткая форма «/pi to-spec ...» превращается в «/skill:to-spec ...».
+          FIRST=$(printf '%s' "$TASK" | awk 'NR==1{print $1}')
+          if [ -n "$FIRST" ] && [ -f ".agents/skills/$FIRST/SKILL.md" ]; then
+            TASK="/skill:$TASK"
+          fi
+          printf '%s' "$TASK" > "$RUNNER_TEMP/task.txt"
+          {
+            echo "## Контекст GitHub Actions"
+            echo
+            echo "Ты работаешь на раннере GitHub Actions в репозитории $REPO. Тебя вызвали комментарием $COMMENT_URL (автор: $COMMENT_AUTHOR) в issue/PR #$NUMBER. Задача — в сообщении пользователя."
+            echo
+            echo "- Отвечай по-русски. Сначала прочитай обсуждение: \`gh issue view $NUMBER --comments\` (для PR — \`gh pr view $NUMBER --comments\`)."
+            echo "- Настройки трекера — docs/agents/, правила проекта — AGENTS.md, скиллы — .agents/skills."
+            echo "- Твой итоговый ответ воркфлоу сам опубликует комментарием в #$NUMBER, дублировать его через gh не нужно. Скиллы to-spec и to-tickets публикуют спецификацию и тикеты через gh сами."
+            echo "- Задавать вопросы нельзя: отвечать некому. Если данных не хватает, напиши в итоговом ответе, чего именно."
+            echo "- Рабочая копия стоит на основной ветке. Если #$NUMBER — pull request, сначала переключись на его ветку: \`gh pr checkout $NUMBER\`."
+            echo "- Ветку отправляй через git push (токен уже настроен), PR создавай командой \`GH_TOKEN=\"\$AGENT_GITHUB_TOKEN\" gh pr create\`. Коммиты — Conventional Commits со ссылкой на тикет."
+            if [ -n "$REVIEW_PATH" ]; then
+              echo
+              echo "Комментарий оставлен к строке файла $REVIEW_PATH. Фрагмент diff:"
+              echo '```diff'
+              echo "$REVIEW_DIFF_HUNK"
+              echo '```'
+            fi
+          } > "$RUNNER_TEMP/context.md"
+
+      - name: Запустить pi
+        if: steps.cmd.outputs.run == 'true'
+        env:
+          PI_CODING_AGENT_DIR: ${{ runner.temp }}/pi-agent-dir
+          PI_API_KEY: ${{ secrets.PI_API_KEY }}
+          # Комментарии и issue (в том числе gh из скиллов) — через GITHUB_TOKEN:
+          # его события не запускают новые воркфлоу, агент не зацикливается.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+          PI_SKIP_VERSION_CHECK: "1"
+        # --print: без интерфейса, финальный ответ в stdout; --no-session: сессия не сохраняется;
+        # --no-approve: настройки .pi/ и MCP репозитория не загружаются, скиллы подключаются явно.
+        run: |
+          pi --print --no-session --no-approve --no-mcp \
+            --skill .agents/skills \
+            --append-system-prompt "$RUNNER_TEMP/context.md" \
+            --model "$AGENT_MODEL" --thinking medium \
+            -- "$(cat "$RUNNER_TEMP/task.txt")" \
+            > "$RUNNER_TEMP/reply.md"
+
+      - name: Опубликовать ответ
+        if: steps.cmd.outputs.run == 'true' && success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            head -c 60000 "$RUNNER_TEMP/reply.md"
+            printf '\n\n---\n_pi-agent · `%s` · [прогон](%s)_\n' "$AGENT_MODEL" "$RUN_URL"
+          } > "$RUNNER_TEMP/comment.md"
+          gh issue comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"
+
+      - name: Сообщить об ошибке
+        if: steps.cmd.outputs.run == 'true' && failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment "$NUMBER" --body "pi-agent завершился с ошибкой, подробности в журнале прогона: $RUN_URL"
