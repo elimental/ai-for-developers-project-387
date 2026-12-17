@@ -82,7 +82,7 @@ make generate   # TypeSpec → openapi.yaml → клиент в frontend/src/api
 
 ### Issue tracker
 
-Issues live in GitHub Issues (`github.com/elimental/ai-for-developers-project-386`). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`github.com/elimental/ai-for-developers-project-387`). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
