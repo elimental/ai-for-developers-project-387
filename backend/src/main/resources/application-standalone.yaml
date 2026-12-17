@@ -1,0 +1,11 @@
+# Профиль standalone: приложение без внешних зависимостей (Docker-образ, Render).
+# БД — in-memory H2, данные не переживают перезапуск. Фронтенд раздаётся самим бэкендом,
+# API доступен по префиксу /api (см. StandaloneWebConfig).
+spring:
+  datasource:
+    url: ${DATASOURCE_URL:jdbc:h2:mem:calendar;MODE=PostgreSQL;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1}
+    username: ${DATASOURCE_USERNAME:sa}
+    password: ${DATASOURCE_PASSWORD:}
+  sql:
+    init:
+      schema-locations: classpath:schema-h2.sql

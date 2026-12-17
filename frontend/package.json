@@ -1,0 +1,39 @@
+{
+  "name": "calendar-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "generate-client": "openapi-generator-cli generate -i ../openapi.yaml -g typescript-axios -o src/api/generated --additional-properties=supportsES6=true,useSingleRequestParameter=true"
+  },
+  "dependencies": {
+    "axios": "1.9.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-router-dom": "7.18.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.29.0",
+    "@openapitools/openapi-generator-cli": "2.44.1",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/react": "16.3.0",
+    "@types/react": "19.1.5",
+    "@types/react-dom": "19.1.5",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "9.29.0",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "jsdom": "26.1.0",
+    "msw": "2.15.0",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.33.1",
+    "vite": "8.4.2",
+    "vitest": "3.2.2"
+  }
+}

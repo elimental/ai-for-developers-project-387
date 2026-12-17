@@ -1,0 +1,12 @@
+# Render Blueprint: один Docker-веб-сервис на бесплатном тарифе, без внешних зависимостей.
+services:
+  - type: web
+    name: calendar
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    # PORT Render подставляет сам (по умолчанию 10000), приложение слушает его.

@@ -1,0 +1,14 @@
+{
+  "name": "calendar-api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsp compile . && cp tsp-output/@typespec/openapi.yaml ../openapi.yaml",
+    "lint": "tsp format --check ."
+  },
+  "dependencies": {
+    "@typespec/compiler": "1.19.0",
+    "@typespec/http": "1.19.0",
+    "@typespec/openapi3": "1.19.0"
+  }
+}
