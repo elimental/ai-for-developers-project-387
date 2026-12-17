@@ -5,7 +5,7 @@
 
 ## Основа проекта
 
-https://github.com/elimental/ai-for-developers-project-386 Версия v0.2.0
+https://github.com/elimental/ai-for-developers-project-386 Версия v0.2.0 (https://calendar-386.onrender.com)
 
 ## Сценарий
 
@@ -58,7 +58,7 @@ cd ai-for-developers-project-387
 
 ## Публичная ссылка
 
-**https://calendar-386.onrender.com**
+**https://calendar-387-396y.onrender.com**
 
 - Гость: `/` — каталог типов встреч, выбор слота и бронирование.
 - Владелец: `/admin` — типы встреч и список предстоящих встреч.
