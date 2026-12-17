@@ -1,0 +1,10 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "render": {
+      "url": "https://mcp.render.com/mcp",
+      "headers": { "Authorization": "Bearer ${RENDER_API_KEY}" },
+      "description": "Render: создание и деплой сервисов, логи, метрики"
+    }
+  }
+}

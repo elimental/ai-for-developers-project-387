@@ -1,0 +1,11 @@
+.git
+.idea
+.agents
+**/node_modules
+**/target
+**/dist
+api/tsp-output
+e2e
+docs
+.env
+.env.*
