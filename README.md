@@ -149,7 +149,8 @@ docker run --rm -e PORT=8080 -p 8080:8080 calendar-app
 |---|---|
 | **Событие** | `issues`, `types: [opened]` |
 | **Кто запускает** | issue от `elimental` (не бот); issue с меткой `ready-for-agent` пропускаются ([`docs/agents/triage-labels.md`](docs/agents/triage-labels.md)) |
-| **Что делает** | `/skill:triage`: разбор и вопросы комментарием, метка `needs-triage` или `needs-info`; код не меняется, вопросов агент не задаёт |
+| **Что пропускается** | тикеты, подготовленные `to-tickets`: они уже с `ready-for-agent`, а создаёт их агент токеном `GITHUB_TOKEN`, события которого не запускают воркфлоу. Ограничение: воркфлоу срабатывает только на `opened`, поэтому открытые ранее issue заново не разбираются |
+| **Что делает** | `/skill:triage`: разбор и вопросы комментарием, метка `needs-triage` или `needs-info` (`ready-for-agent` агент сам не ставит); код не меняется, вопросов агент не задаёт |
 | **Права** | `contents: read`, `issues: write`; `gh` работает через `GITHUB_TOKEN` |
 | **Лимиты** | `timeout-minutes: 10`, `concurrency: auto-triage-<номер issue>` без отмены |
 | **Секреты** | `PI_API_KEY` (как у pi-agent) |
