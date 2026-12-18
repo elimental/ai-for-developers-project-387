@@ -140,3 +140,19 @@ docker run --rm -e PORT=8080 -p 8080:8080 calendar-app
 | `npx skills add mattpocock/skills --global` | скиллы берутся из `.agents/skills` репозитория (`--skill .agents/skills`) |
 | правило `question: deny` | в режиме `--print` вопросов пользователю нет; в запросе агенту прямо сказано не задавать вопросов |
 | `external_directory: deny` в `opencode.json` | аналога нет. Файловые инструменты pi границей безопасности не считаются (см. [Run Pi safely](https://pi.dev/docs/latest/security)), изоляцию дают раннер, токен с минимальными правами и ограничение по автору |
+
+## Автотриаж новых обращений
+
+Воркфлоу [`.github/workflows/auto-triage.yml`](.github/workflows/auto-triage.yml) разбирает каждое новое issue агентом pi по скиллу `triage` и оставляет комментарий с разбором.
+
+| | |
+|---|---|
+| **Событие** | `issues`, `types: [opened]` |
+| **Кто запускает** | issue от `elimental` (не бот); issue с меткой `ready-for-agent` пропускаются ([`docs/agents/triage-labels.md`](docs/agents/triage-labels.md)) |
+| **Что делает** | `/skill:triage`: разбор и вопросы комментарием, метка `needs-triage` или `needs-info`; код не меняется, вопросов агент не задаёт |
+| **Права** | `contents: read`, `issues: write`; `gh` работает через `GITHUB_TOKEN` |
+| **Лимиты** | `timeout-minutes: 10`, `concurrency: auto-triage-<номер issue>` без отмены |
+| **Секреты** | `PI_API_KEY` (как у pi-agent) |
+| **Где смотреть результат** | комментарий в issue; журнал — вкладка [Actions](../../actions/workflows/auto-triage.yml) |
+
+Модель, версия pi и способ запуска те же, что в [pi-agent](#агент-pi-в-github-actions).
