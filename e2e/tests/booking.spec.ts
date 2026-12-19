@@ -8,6 +8,7 @@ test('гость бронирует свободный слот, владеле�
   const typeName = `E2E Знакомство ${stamp}`
   const guestName = `Аня E2E ${stamp}`
   const guestEmail = `anna.${stamp}@example.com`
+  const topic = `Тема E2E ${stamp}`
 
   // Подготовка: Владелец уже создал тип встречи (создание типа покрыто тестами фронтенда и API).
   const created = await request.post('/api/meeting-types', {
@@ -29,12 +30,14 @@ test('гость бронирует свободный слот, владеле�
   // Форма и подтверждение
   await page.getByLabel('Имя').fill(guestName)
   await page.getByLabel('Email').fill(guestEmail)
+  await page.getByLabel('Тема').fill(topic)
   await page.getByRole('button', { name: 'Забронировать', exact: true }).click()
 
   await expect(page.getByRole('heading', { name: 'Вы записаны' })).toBeVisible()
   await expect(page.getByText(typeName, { exact: true }).last()).toBeVisible()
   await expect(page.getByText(guestName)).toBeVisible()
   await expect(page.getByText(guestEmail)).toBeVisible()
+  await expect(page.getByText(topic)).toBeVisible()
   await expect(page.getByText(new RegExp(`${time}–\\d{2}:\\d{2} МСК`))).toBeVisible()
 
   // Владелец: вкладка «Встречи» на /admin показывает эту встречу

@@ -33,6 +33,7 @@ export interface Booking {
     'meetingTypeName': string;
     'guestName': string;
     'guestEmail': string;
+    'topic': string;
     'startTime': string;
     'endTime': string;
 }
@@ -40,6 +41,10 @@ export interface CreateBookingRequest {
     'meetingTypeId': number;
     'guestName': string;
     'guestEmail': string;
+    /**
+     * Тема встречи. После обрезки пробелов по краям: 1–50 символов (длину проверяет сервер, поэтому maxLength здесь не задан).
+     */
+    'topic': string;
     'startTime': string;
 }
 export interface CreateMeetingTypeRequest {

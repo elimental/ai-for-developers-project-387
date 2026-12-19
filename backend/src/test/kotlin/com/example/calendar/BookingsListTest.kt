@@ -28,7 +28,7 @@ class BookingsListTest : IntegrationTest() {
         val consult = insertMeetingType(60, name = "Консультация")
         val intro = insertMeetingType(30, name = "Знакомство")
         insertBooking(intro, at("12:00"), at("12:30"), guestName = "Борис", guestEmail = "boris@example.com")
-        insertBooking(consult, at("09:00"), at("10:00"), guestName = "Анна", guestEmail = "anna@example.com")
+        insertBooking(consult, at("09:00"), at("10:00"), guestName = "Анна", guestEmail = "anna@example.com", topic = "Бюджет")
 
         mockMvc.get("/bookings").andExpect {
             status { isOk() }
@@ -37,6 +37,7 @@ class BookingsListTest : IntegrationTest() {
             jsonPath("$[0].meetingTypeId") { value(consult) }
             jsonPath("$[0].guestName") { value("Анна") }
             jsonPath("$[0].guestEmail") { value("anna@example.com") }
+            jsonPath("$[0].topic") { value("Бюджет") }
             jsonPath("$[0].startTime") { value("2030-01-08T09:00:00Z") }
             jsonPath("$[0].endTime") { value("2030-01-08T10:00:00Z") }
             jsonPath("$[1].meetingTypeName") { value("Знакомство") }

@@ -33,6 +33,13 @@ class BookingService(
                 listOf(FieldError("guestName", "Имя не может быть пустым")),
             )
         }
+        val topic = request.topic.trim()
+        if (topic.isEmpty() || topic.codePointCount(0, topic.length) > MAX_TOPIC_LENGTH) {
+            throw ValidationException(
+                "Некорректные данные запроса",
+                listOf(FieldError("topic", "Тема должна содержать от 1 до $MAX_TOPIC_LENGTH символов")),
+            )
+        }
         val meetingType = meetingTypes.get(request.meetingTypeId)
         val start = request.startTime.toInstant()
         if (!slots.isValidStart(start, meetingType.durationMinutes)) {
@@ -46,6 +53,7 @@ class BookingService(
                 meetingTypeId = requireNotNull(meetingType.id),
                 guestName = guestName,
                 guestEmail = request.guestEmail,
+                topic = topic,
                 startAt = start,
                 endAt = start.plus(Duration.ofMinutes(meetingType.durationMinutes.toLong())),
             )
@@ -79,6 +87,8 @@ class BookingService(
 
     private companion object {
         /** SQLSTATE exclusion_violation (ADR 0001). */
+        const val MAX_TOPIC_LENGTH = 50
+
         const val EXCLUSION_VIOLATION = "23P01"
     }
 }

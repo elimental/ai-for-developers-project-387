@@ -15,6 +15,7 @@ const booking = {
   meetingTypeName: 'Консультация',
   guestName: 'Аня',
   guestEmail: 'anna@example.com',
+  topic: 'Обсуждение бюджета',
   startTime: nine.startTime,
   endTime: nine.endTime,
 }
@@ -45,9 +46,10 @@ async function pickNineAndOpenForm() {
   await screen.findByRole('heading', { name: 'Ваши данные' })
 }
 
-function fillForm(name: string, email: string) {
+function fillForm(name: string, email: string, topic = 'Обсуждение бюджета') {
   fireEvent.change(screen.getByLabelText('Имя'), { target: { value: name } })
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
+  fireEvent.change(screen.getByLabelText('Тема'), { target: { value: topic } })
 }
 
 describe('Бронирование гостем', () => {
@@ -96,12 +98,14 @@ describe('Бронирование гостем', () => {
       meetingTypeId: 2,
       guestName: 'Аня',
       guestEmail: 'anna@example.com',
+      topic: 'Обсуждение бюджета',
       startTime: '2030-01-08T06:00:00Z',
     })
     expect(screen.getByText('Консультация', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText(/8 января, 09:00–10:00 МСК/)).toBeInTheDocument()
     expect(screen.getByText('Аня')).toBeInTheDocument()
     expect(screen.getByText('anna@example.com')).toBeInTheDocument()
+    expect(screen.getByText('Обсуждение бюджета')).toBeInTheDocument()
   })
 
   it('«Забронировать ещё» возвращает к выбору слота', async () => {

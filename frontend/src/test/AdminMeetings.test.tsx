@@ -10,6 +10,7 @@ const anna = {
   meetingTypeName: 'Консультация',
   guestName: 'Анна',
   guestEmail: 'anna@example.com',
+  topic: 'Бюджет',
   startTime: '2030-01-08T06:00:00Z',
   endTime: '2030-01-08T07:00:00Z',
 }
@@ -19,6 +20,7 @@ const boris = {
   meetingTypeName: 'Знакомство',
   guestName: 'Борис',
   guestEmail: 'boris@example.com',
+  topic: 'Найм',
   startTime: '2030-01-08T09:30:00Z',
   endTime: '2030-01-08T10:00:00Z',
 }

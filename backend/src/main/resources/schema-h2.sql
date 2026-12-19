@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS booking (
     meeting_type_id bigint       NOT NULL REFERENCES meeting_type (id),
     guest_name      varchar(100) NOT NULL,
     guest_email     varchar(254) NOT NULL,
+    topic           varchar(50)  NOT NULL,
     start_at        timestamp with time zone NOT NULL,
     end_at          timestamp with time zone NOT NULL,
     CONSTRAINT booking_time_order CHECK (end_at > start_at)

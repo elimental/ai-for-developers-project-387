@@ -25,6 +25,7 @@ function BookingFlow({ type, initialSlots }: Props) {
   const [banner, setBanner] = useState<string | null>(null)
   const [guestName, setGuestName] = useState('')
   const [guestEmail, setGuestEmail] = useState('')
+  const [topic, setTopic] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -56,6 +57,7 @@ function BookingFlow({ type, initialSlots }: Props) {
           meetingTypeId: type.id,
           guestName,
           guestEmail,
+          topic: topic.trim(),
           startTime: slot.startTime,
         },
       })
@@ -104,6 +106,8 @@ function BookingFlow({ type, initialSlots }: Props) {
           <dd>{booking.guestName}</dd>
           <dt>Email</dt>
           <dd>{booking.guestEmail}</dd>
+          <dt>Тема</dt>
+          <dd>{booking.topic}</dd>
         </dl>
         <button className="button" type="button" onClick={bookAnother}>
           Забронировать ещё
@@ -137,6 +141,11 @@ function BookingFlow({ type, initialSlots }: Props) {
             onChange={(e) => setGuestEmail(e.target.value)}
           />
           {errors.guestEmail && <span className="field-error">{errors.guestEmail}</span>}
+        </label>
+        <label className="field">
+          Тема
+          <input value={topic} onChange={(e) => setTopic(e.target.value)} />
+          {errors.topic && <span className="field-error">{errors.topic}</span>}
         </label>
         {formError && <p role="alert">{formError}</p>}
         <button className="button" type="submit" disabled={!canSubmit}>

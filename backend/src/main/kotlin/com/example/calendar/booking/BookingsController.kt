@@ -29,6 +29,7 @@ internal fun BookingWithType.toApi() =
         meetingTypeName = meetingType.name,
         guestName = booking.guestName,
         guestEmail = booking.guestEmail,
+        topic = booking.topic,
         startTime = booking.startAt.toApiTime(),
         endTime = booking.endAt.toApiTime(),
     )
@@ -40,6 +41,7 @@ internal fun BookingListItem.toApi() =
         meetingTypeName = meetingTypeName,
         guestName = guestName,
         guestEmail = guestEmail,
+        topic = topic,
         startTime = startAt.toApiTime(),
         endTime = endAt.toApiTime(),
     )

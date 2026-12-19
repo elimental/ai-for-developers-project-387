@@ -29,11 +29,13 @@ class BookingsCreateTest : IntegrationTest() {
         startTime: String,
         guestName: String = "Аня",
         guestEmail: String = "anna@example.com",
+        topic: String? = "Обсуждение",
     ): ResultActionsDsl =
         mockMvc.post("/bookings") {
             contentType = MediaType.APPLICATION_JSON
+            val topicJson = topic?.let { ""","topic":"$it"""" } ?: ""
             content =
-                """{"meetingTypeId":$meetingTypeId,"guestName":"$guestName","guestEmail":"$guestEmail","startTime":"$startTime"}"""
+                """{"meetingTypeId":$meetingTypeId,"guestName":"$guestName","guestEmail":"$guestEmail"$topicJson,"startTime":"$startTime"}"""
         }
 
     private fun bookingCount() = jdbc.queryForObject("SELECT count(*) FROM booking", Int::class.java)
@@ -49,6 +51,7 @@ class BookingsCreateTest : IntegrationTest() {
             jsonPath("$.meetingTypeName") { value("Консультация") }
             jsonPath("$.guestName") { value("Аня") }
             jsonPath("$.guestEmail") { value("anna@example.com") }
+            jsonPath("$.topic") { value("Обсуждение") }
             jsonPath("$.startTime") { value("2030-01-08T06:00:00Z") }
             jsonPath("$.endTime") { value("2030-01-08T07:00:00Z") }
         }
