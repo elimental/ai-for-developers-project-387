@@ -186,6 +186,7 @@ describe('Бронирование гостем', () => {
 
     expect(await screen.findByRole('button', { name: 'Бронируем…' })).toBeDisabled()
   })
+
   it('тема из пробелов или пустая: ошибка в форме, кнопка неактивна, запрос не уходит', async () => {
     let requests = 0
     mockSlots([nine])
