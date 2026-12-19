@@ -86,9 +86,10 @@ class BookingService(
     private val insertLock = Any()
 
     private companion object {
-        /** SQLSTATE exclusion_violation (ADR 0001). */
+        /** Максимальная длина темы встречи в символах. */
         const val MAX_TOPIC_LENGTH = 50
 
+        /** SQLSTATE exclusion_violation (ADR 0001). */
         const val EXCLUSION_VIOLATION = "23P01"
     }
 }
