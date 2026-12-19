@@ -1,0 +1,195 @@
+name: pi-review
+
+# Независимое авторевью PR агентом pi. Описание — в README.md, раздел «Авторевью PR».
+# Ревьюер только читает и пишет замечания; код не правит. Исправление — по команде человека
+# (/pi в комментарии PR, см. pi-agent.yml). Два задания: review (модель, только чтение)
+# и publish (комментарий в PR, без модели и без секрета модели).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Устаревшее ревью того же PR отменяется новым пушем.
+concurrency:
+  group: pi-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  review:
+    # Только PR из этого же репозитория от владельца. Тип автора Bot НЕ фильтруется:
+    # PR агента создаётся токеном владельца (AGENT_GITHUB_TOKEN) и тоже должен ревьюиться.
+    # Секрет модели в PR из fork не попадает; pull_request_target не используется.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'elimental'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # с запасом над REVIEW_CALL_TIMEOUT: модель может ревьюить PR несколько минут
+    # Только чтение. Запись комментария — в задании publish.
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+      checks: read
+      statuses: read
+    outputs:
+      outcome: ${{ steps.pi.outputs.outcome }}
+    env:
+      PI_VERSION: "1.10.0"
+      AGENT_MODEL: Router-Cheap/claude-sonnet-5-5
+      REVIEW_CALL_TIMEOUT: 15m
+      NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      REPO: ${{ github.repository }}
+    steps:
+      # Код PR — ровно head SHA (а не временный merge-коммит). Идёт первым: второй checkout чистит только свой путь.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Доверенная часть из основной ветки: критерии (REVIEW.md) и расширение, ограничивающее
+      # оболочку чтением. PR не может подменить ни то, ни другое в собственном ревью.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Установить pi
+        run: npm install --global "@earendil-works/pi-coding-agent@${PI_VERSION}"
+
+      - name: Подготовить запрос
+        run: |
+          mkdir -p "$RUNNER_TEMP/pi-agent-dir"
+          cp trusted/.github/pi/models.json "$RUNNER_TEMP/pi-agent-dir/models.json"
+          test -s trusted/REVIEW.md || { echo "::error::в основной ветке нет REVIEW.md"; exit 1; }
+          {
+            echo "## Задача: независимое авторевью PR #$NUMBER"
+            echo
+            echo "Ты ревьюер в GitHub Actions, репозиторий $REPO. Ревьюируется PR #$NUMBER, head SHA \`$HEAD_SHA\` (рабочая копия стоит ровно на нём). Ты НЕ автор изменения и не продолжаешь чужую сессию."
+            echo
+            echo "- Отвечай по-русски. Код и файлы не меняй, PR не изменяй: доступны только чтение и команды gh/git только для чтения."
+            echo "- Команды выполняй по одной и без конвейеров, \`;\`, \`&&\`, перенаправлений и \`\$(...)\`: иначе они будут заблокированы."
+            echo "- Читай: \`gh pr view $NUMBER --comments\` (описание, ссылки, уже разобранные замечания), \`gh pr diff $NUMBER\`, \`gh pr checks $NUMBER\`, затем спецификацию и тикеты по ссылкам из описания (\`gh issue view <номер> --comments\`) и согласование человеком."
+            echo "- Если спецификация, тикеты или согласование недоступны, либо изменение выходит за согласованный объём, отметь этот пробел."
+            echo "- Результаты CI бери из \`gh pr checks\`. Если проверки ещё идут или артефакта браузерной проверки нет, так и скажи."
+            echo "- Твой итоговый ответ воркфлоу опубликует комментарием в PR сам, через gh его не публикуй. Начни ответ со строки «Авторевью <short SHA>»."
+            echo
+            echo "# Критерии ревью (REVIEW.md из основной ветки)"
+            echo
+            cat trusted/REVIEW.md
+          } > "$RUNNER_TEMP/review-context.md"
+
+      - name: Проверить ключ модели
+        env:
+          PI_API_KEY: ${{ secrets.PI_API_KEY }}
+        run: |
+          if [ -z "$PI_API_KEY" ]; then
+            echo "::error::секрет PI_API_KEY не задан"
+            exit 1
+          fi
+
+      - name: Запустить pi (только чтение)
+        id: pi
+        env:
+          PI_CODING_AGENT_DIR: ${{ runner.temp }}/pi-agent-dir
+          PI_API_KEY: ${{ secrets.PI_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PI_SKIP_VERSION_CHECK: "1"
+        # --tools: без edit и write. --no-extensions + явный -e: загружается только расширение
+        # из основной ветки, блокирующее любые команды оболочки кроме чтения (gh pr view/diff/checks,
+        # gh issue view, gh run view, gh api GET, git diff/log/show/status).
+        run: |
+          set +e
+          timeout "$REVIEW_CALL_TIMEOUT" pi --print --no-session --no-approve --no-mcp \
+            --no-extensions -e trusted/.github/pi/readonly-bash.ts \
+            --no-skills --tools read,grep,find,ls,bash \
+            --append-system-prompt "$RUNNER_TEMP/review-context.md" \
+            --model "$AGENT_MODEL" --thinking medium \
+            -- "Проведи авторевью PR #$NUMBER (head $HEAD_SHA) по критериям из системного промпта." \
+            > "$RUNNER_TEMP/review.md"
+          code=$?
+          case "$code" in
+            0) outcome=ok ;;
+            124) outcome=timeout ;;
+            *) outcome=agent_failed ;;
+          esac
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+          if [ "$code" = "0" ] && [ ! -s "$RUNNER_TEMP/review.md" ]; then
+            echo "outcome=agent_failed" >> "$GITHUB_OUTPUT"
+            echo "Пустой ответ ревьюера" >&2
+            code=1
+          fi
+          exit "$code"
+
+      - name: Сохранить текст ревью
+        if: always()
+        run: |
+          mkdir -p review-out
+          [ -f "$RUNNER_TEMP/review.md" ] && cp "$RUNNER_TEMP/review.md" review-out/review.md || true
+        shell: bash
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: pi-review-${{ github.event.pull_request.number }}
+          path: review-out/
+          if-no-files-found: ignore
+
+  # Публикация без модели и без секрета PI_API_KEY. Если ревью не получилось — статус «нужен человек».
+  publish:
+    needs: review
+    if: always() && needs.review.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      REVIEW_RESULT: ${{ needs.review.result }}
+      REVIEW_OUTCOME: ${{ needs.review.outputs.outcome }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/download-artifact@v5
+        if: needs.review.result == 'success'
+        with:
+          name: pi-review-${{ github.event.pull_request.number }}
+          path: review-out
+
+      - name: Опубликовать ревью
+        if: needs.review.result != 'cancelled'
+        run: |
+          # Устаревшее ревью (после нового пуша) не публикуем.
+          CURRENT=$(gh pr view "$NUMBER" --repo "$REPO" --json headRefOid --jq .headRefOid)
+          if [ "$CURRENT" != "$HEAD_SHA" ]; then
+            echo "Head PR уже $CURRENT, ревью для $HEAD_SHA устарело и не публикуется."
+            exit 0
+          fi
+          if [ "$REVIEW_RESULT" = "success" ]; then
+            {
+              head -c 60000 review-out/review.md
+              printf '\n\n---\n_pi-review · SHA `%s` · [прогон](%s)_\n' "$HEAD_SHA" "$RUN_URL"
+            } > "$RUNNER_TEMP/comment.md"
+          else
+            case "$REVIEW_OUTCOME" in
+              timeout) REASON=timeout ;;
+              agent_failed) REASON=agent_failed ;;
+              *) REASON=infra ;;
+            esac
+            printf '**Авторевью не выполнено. Статус: нужен человек.** Причина: `%s`\n\n- SHA: `%s`\n- Логи: %s\n' \
+              "$REASON" "$HEAD_SHA" "$RUN_URL" > "$RUNNER_TEMP/comment.md"
+          fi
+          gh pr comment "$NUMBER" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"
