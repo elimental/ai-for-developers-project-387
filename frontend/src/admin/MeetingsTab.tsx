@@ -50,6 +50,7 @@ function MeetingsTab() {
             <tr>
               <th>Когда</th>
               <th>Тип</th>
+              <th>Тема</th>
               <th>Гость</th>
               <th>Email</th>
             </tr>
@@ -62,6 +63,7 @@ function MeetingsTab() {
                   {formatTime(booking.endTime)}
                 </td>
                 <td data-label="Тип">{booking.meetingTypeName}</td>
+                <td data-label="Тема">{booking.topic}</td>
                 <td data-label="Гость">{booking.guestName}</td>
                 <td data-label="Email">{booking.guestEmail}</td>
               </tr>

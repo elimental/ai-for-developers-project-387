@@ -46,5 +46,6 @@ test('гость бронирует свободный слот, владеле�
   await expect(row).toBeVisible()
   await expect(row).toContainText(typeName)
   await expect(row).toContainText(guestEmail)
+  await expect(row).toContainText(topic)
   await expect(row).toContainText(time)
 })
