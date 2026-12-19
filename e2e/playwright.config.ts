@@ -9,7 +9,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:5173',
     locale: 'ru-RU',
-    trace: 'retain-on-failure',
+    // E2E_TRACE=on — писать trace и у успешных тестов (браузерная проверка PR, .github/workflows/browser-check.yml).
+    trace: (process.env.E2E_TRACE as 'on' | undefined) ?? 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 })
