@@ -15,6 +15,7 @@ const booking = {
   meetingTypeName: 'Консультация',
   guestName: 'Аня',
   guestEmail: 'anna@example.com',
+  topic: 'Обсуждение бюджета',
   startTime: nine.startTime,
   endTime: nine.endTime,
 }
@@ -45,9 +46,10 @@ async function pickNineAndOpenForm() {
   await screen.findByRole('heading', { name: 'Ваши данные' })
 }
 
-function fillForm(name: string, email: string) {
+function fillForm(name: string, email: string, topic = 'Обсуждение бюджета') {
   fireEvent.change(screen.getByLabelText('Имя'), { target: { value: name } })
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
+  fireEvent.change(screen.getByLabelText(/^Тема/), { target: { value: topic } })
 }
 
 describe('Бронирование гостем', () => {
@@ -96,12 +98,14 @@ describe('Бронирование гостем', () => {
       meetingTypeId: 2,
       guestName: 'Аня',
       guestEmail: 'anna@example.com',
+      topic: 'Обсуждение бюджета',
       startTime: '2030-01-08T06:00:00Z',
     })
     expect(screen.getByText('Консультация', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText(/8 января, 09:00–10:00 МСК/)).toBeInTheDocument()
     expect(screen.getByText('Аня')).toBeInTheDocument()
     expect(screen.getByText('anna@example.com')).toBeInTheDocument()
+    expect(screen.getByText('Обсуждение бюджета')).toBeInTheDocument()
   })
 
   it('«Забронировать ещё» возвращает к выбору слота', async () => {
@@ -181,5 +185,90 @@ describe('Бронирование гостем', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Забронировать' }))
 
     expect(await screen.findByRole('button', { name: 'Бронируем…' })).toBeDisabled()
+  })
+
+  it('тема из пробелов или пустая: ошибка в форме, кнопка неактивна, запрос не уходит', async () => {
+    let requests = 0
+    mockSlots([nine])
+    server.use(
+      http.post('/api/bookings', () => {
+        requests += 1
+        return HttpResponse.json(booking, { status: 201 })
+      }),
+    )
+    renderType()
+    await pickNineAndOpenForm()
+    const submit = screen.getByRole('button', { name: 'Забронировать' })
+
+    fillForm('Аня', 'anna@example.com', '')
+    expect(submit).toBeDisabled()
+
+    fillForm('Аня', 'anna@example.com', '    ')
+    expect(submit).toBeDisabled()
+    expect(screen.getByText('Тема не может состоять из одних пробелов')).toBeInTheDocument()
+    fireEvent.submit(screen.getByRole('button', { name: 'Забронировать' }).closest('form')!)
+    expect(requests).toBe(0)
+  })
+
+  it('лимит темы 50 символов: 50 допустимо, 51 — ошибка; пробелы по краям не считаются', async () => {
+    mockSlots([nine])
+    renderType()
+    await pickNineAndOpenForm()
+    const submit = screen.getByRole('button', { name: 'Забронировать' })
+    expect(screen.getByText('Тема встречи: до 50 символов')).toBeInTheDocument()
+
+    fillForm('Аня', 'anna@example.com', 'т'.repeat(51))
+    expect(submit).toBeDisabled()
+    expect(screen.getByText(/Тема не длиннее 50 символов/)).toBeInTheDocument()
+
+    fillForm('Аня', 'anna@example.com', 'т'.repeat(50))
+    expect(submit).toBeEnabled()
+
+    fillForm('Аня', 'anna@example.com', `  ${'т'.repeat(50)}  `)
+    expect(submit).toBeEnabled()
+  })
+
+  it('отправляет тему без пробелов по краям', async () => {
+    let sent: { topic?: string } = {}
+    mockSlots([nine])
+    server.use(
+      http.post('/api/bookings', async ({ request }) => {
+        sent = (await request.json()) as { topic?: string }
+        return HttpResponse.json(booking, { status: 201 })
+      }),
+    )
+    renderType()
+    await pickNineAndOpenForm()
+    fillForm('Аня', 'anna@example.com', '  Бюджет  ')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Забронировать' }))
+
+    await screen.findByRole('heading', { name: 'Вы записаны' })
+    expect(sent.topic).toBe('Бюджет')
+  })
+
+  it('400 по теме от сервера показывается у поля', async () => {
+    mockSlots([nine])
+    server.use(
+      http.post('/api/bookings', () =>
+        HttpResponse.json(
+          {
+            code: 'VALIDATION_ERROR',
+            message: 'Некорректные данные запроса',
+            fieldErrors: [{ field: 'topic', message: 'Тема должна содержать от 1 до 50 символов' }],
+          },
+          { status: 400 },
+        ),
+      ),
+    )
+    renderType()
+    await pickNineAndOpenForm()
+    fillForm('Аня', 'anna@example.com')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Забронировать' }))
+
+    expect(
+      await screen.findByText('Тема должна содержать от 1 до 50 символов'),
+    ).toBeInTheDocument()
   })
 })

@@ -10,6 +10,7 @@ const anna = {
   meetingTypeName: 'Консультация',
   guestName: 'Анна',
   guestEmail: 'anna@example.com',
+  topic: 'Бюджет',
   startTime: '2030-01-08T06:00:00Z',
   endTime: '2030-01-08T07:00:00Z',
 }
@@ -19,6 +20,7 @@ const boris = {
   meetingTypeName: 'Знакомство',
   guestName: 'Борис',
   guestEmail: 'boris@example.com',
+  topic: 'Найм',
   startTime: '2030-01-08T09:30:00Z',
   endTime: '2030-01-08T10:00:00Z',
 }
@@ -32,7 +34,7 @@ function renderAdmin() {
 }
 
 describe('Админка: вкладка «Встречи»', () => {
-  it('показывает таблицу: когда (МСК), тип, гость, email; число в заголовке совпадает со строками', async () => {
+  it('показывает таблицу: когда (МСК), тип, тема, гость, email; число в заголовке совпадает со строками', async () => {
     server.use(http.get('/api/bookings', () => HttpResponse.json([anna, boris])))
     renderAdmin()
 
@@ -43,7 +45,7 @@ describe('Админка: вкладка «Встречи»', () => {
     expect(rows).toHaveLength(2)
     const first = within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent)
     expect(first[0]).toMatch(/8 января, 09:00–10:00/)
-    expect(first.slice(1)).toEqual(['Консультация', 'Анна', 'anna@example.com'])
+    expect(first.slice(1)).toEqual(['Консультация', 'Бюджет', 'Анна', 'anna@example.com'])
     const second = within(rows[1]).getAllByRole('cell').map((cell) => cell.textContent)
     expect(second[0]).toMatch(/8 января, 12:30–13:00/)
   })

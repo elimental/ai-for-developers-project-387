@@ -47,6 +47,10 @@ model Booking {
   @maxLength(254)
   guestEmail: string;
 
+  @minLength(1)
+  @maxLength(50)
+  topic: string;
+
   startTime: utcDateTime;
   endTime: utcDateTime;
 }
@@ -62,6 +66,10 @@ model CreateBookingRequest {
   @maxLength(254)
   @pattern("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
   guestEmail: string;
+
+  @doc("Тема встречи. После обрезки пробелов по краям: 1–50 символов (длину проверяет сервер, поэтому maxLength здесь не задан).")
+  @minLength(1)
+  topic: string;
 
   startTime: utcDateTime;
 }

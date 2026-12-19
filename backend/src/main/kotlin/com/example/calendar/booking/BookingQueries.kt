@@ -13,6 +13,7 @@ data class BookingListItem(
     val meetingTypeName: String,
     val guestName: String,
     val guestEmail: String,
+    val topic: String,
     val startAt: Instant,
     val endAt: Instant,
 )
@@ -29,7 +30,7 @@ class BookingQueries(
         jdbc.sql(
             """
             SELECT b.id, b.meeting_type_id, mt.name AS meeting_type_name, b.guest_name, b.guest_email,
-                   b.start_at, b.end_at
+                   b.topic, b.start_at, b.end_at
             FROM booking b
             JOIN meeting_type mt ON mt.id = b.meeting_type_id
             WHERE :includePast OR b.end_at > :now
@@ -45,6 +46,7 @@ class BookingQueries(
                     meetingTypeName = rs.getString("meeting_type_name"),
                     guestName = rs.getString("guest_name"),
                     guestEmail = rs.getString("guest_email"),
+                    topic = rs.getString("topic"),
                     startAt = rs.getObject("start_at", OffsetDateTime::class.java).toInstant(),
                     endAt = rs.getObject("end_at", OffsetDateTime::class.java).toInstant(),
                 )

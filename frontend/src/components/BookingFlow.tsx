@@ -15,6 +15,7 @@ type Step =
   | { name: 'form'; slot: AvailableSlot }
   | { name: 'done'; booking: Booking }
 
+const MAX_TOPIC_LENGTH = 50
 const SLOT_TAKEN_BANNER = 'Это время только что заняли. Выберите другое.'
 
 /** Выбор слота → форма → подтверждение; при 409 возврат к слотам с баннером. */
@@ -25,6 +26,7 @@ function BookingFlow({ type, initialSlots }: Props) {
   const [banner, setBanner] = useState<string | null>(null)
   const [guestName, setGuestName] = useState('')
   const [guestEmail, setGuestEmail] = useState('')
+  const [topic, setTopic] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -56,6 +58,7 @@ function BookingFlow({ type, initialSlots }: Props) {
           meetingTypeId: type.id,
           guestName,
           guestEmail,
+          topic: topic.trim(),
           startTime: slot.startTime,
         },
       })
@@ -104,6 +107,8 @@ function BookingFlow({ type, initialSlots }: Props) {
           <dd>{booking.guestName}</dd>
           <dt>Email</dt>
           <dd>{booking.guestEmail}</dd>
+          <dt>Тема</dt>
+          <dd>{booking.topic}</dd>
         </dl>
         <button className="button" type="button" onClick={bookAnother}>
           Забронировать ещё
@@ -114,7 +119,20 @@ function BookingFlow({ type, initialSlots }: Props) {
 
   if (step.name === 'form') {
     const { slot } = step
-    const canSubmit = guestName.trim() !== '' && guestEmail.trim() !== '' && !submitting
+    const trimmedTopic = topic.trim()
+    const topicLength = Array.from(trimmedTopic).length
+    const topicError =
+      topicLength > MAX_TOPIC_LENGTH
+        ? `Тема не длиннее ${MAX_TOPIC_LENGTH} символов (сейчас ${topicLength})`
+        : topic !== '' && trimmedTopic === ''
+          ? 'Тема не может состоять из одних пробелов'
+          : (errors.topic ?? null)
+    const canSubmit =
+      guestName.trim() !== '' &&
+      guestEmail.trim() !== '' &&
+      trimmedTopic !== '' &&
+      topicLength <= MAX_TOPIC_LENGTH &&
+      !submitting
     return (
       <form onSubmit={(event) => submit(event, slot)} noValidate>
         <h2>Ваши данные</h2>
@@ -138,6 +156,18 @@ function BookingFlow({ type, initialSlots }: Props) {
           />
           {errors.guestEmail && <span className="field-error">{errors.guestEmail}</span>}
         </label>
+        <label className="field">
+          Тема
+          <input
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            aria-describedby="topic-hint"
+          />
+          {topicError && <span className="field-error">{topicError}</span>}
+        </label>
+        <p id="topic-hint" className="hint">
+          Тема встречи: до {MAX_TOPIC_LENGTH} символов
+        </p>
         {formError && <p role="alert">{formError}</p>}
         <button className="button" type="submit" disabled={!canSubmit}>
           {submitting ? 'Бронируем…' : 'Забронировать'}

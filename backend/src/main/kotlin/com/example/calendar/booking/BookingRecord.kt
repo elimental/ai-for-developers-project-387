@@ -12,6 +12,7 @@ data class BookingRecord(
     val meetingTypeId: Long,
     val guestName: String,
     val guestEmail: String,
+    val topic: String,
     val startAt: Instant,
     val endAt: Instant,
 )

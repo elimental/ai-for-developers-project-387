@@ -71,6 +71,7 @@ class FoundationTest : IntegrationTest() {
                     meetingTypeId = requireNotNull(type.id),
                     guestName = "Аня",
                     guestEmail = "anna@example.com",
+                    topic = "Обсуждение",
                     startAt = start,
                     endAt = start.plusSeconds(1800),
                 ),

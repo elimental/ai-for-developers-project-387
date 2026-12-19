@@ -29,11 +29,13 @@ class BookingsCreateTest : IntegrationTest() {
         startTime: String,
         guestName: String = "Аня",
         guestEmail: String = "anna@example.com",
+        topic: String? = "Обсуждение",
     ): ResultActionsDsl =
         mockMvc.post("/bookings") {
             contentType = MediaType.APPLICATION_JSON
+            val topicJson = topic?.let { ""","topic":"$it"""" } ?: ""
             content =
-                """{"meetingTypeId":$meetingTypeId,"guestName":"$guestName","guestEmail":"$guestEmail","startTime":"$startTime"}"""
+                """{"meetingTypeId":$meetingTypeId,"guestName":"$guestName","guestEmail":"$guestEmail"$topicJson,"startTime":"$startTime"}"""
         }
 
     private fun bookingCount() = jdbc.queryForObject("SELECT count(*) FROM booking", Int::class.java)
@@ -49,6 +51,7 @@ class BookingsCreateTest : IntegrationTest() {
             jsonPath("$.meetingTypeName") { value("Консультация") }
             jsonPath("$.guestName") { value("Аня") }
             jsonPath("$.guestEmail") { value("anna@example.com") }
+            jsonPath("$.topic") { value("Обсуждение") }
             jsonPath("$.startTime") { value("2030-01-08T06:00:00Z") }
             jsonPath("$.endTime") { value("2030-01-08T07:00:00Z") }
         }
@@ -212,5 +215,74 @@ class BookingsCreateTest : IntegrationTest() {
 
         insertBooking(short, start.plusSeconds(3600), start.plusSeconds(5400))
         assertEquals(2, bookingCount())
+    }
+
+    private fun savedTopics() = jdbc.queryForList("SELECT topic FROM booking", String::class.java)
+
+    @Test
+    fun `тема ровно из 50 символов принимается`() {
+        val id = insertMeetingType(30)
+        val topic = "т".repeat(50)
+
+        book(id, "2030-01-08T06:00:00Z", topic = topic).andExpect {
+            status { isCreated() }
+            jsonPath("$.topic") { value(topic) }
+        }
+        assertEquals(listOf(topic), savedTopics())
+    }
+
+    @Test
+    fun `тема из 51 символа даёт 400 и бронь не создаётся`() {
+        val id = insertMeetingType(30)
+
+        book(id, "2030-01-08T06:00:00Z", topic = "т".repeat(51)).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("VALIDATION_ERROR") }
+            jsonPath("$.fieldErrors[0].field") { value("topic") }
+        }
+        assertEquals(0, bookingCount())
+    }
+
+    @Test
+    fun `пустая тема даёт 400`() {
+        val id = insertMeetingType(30)
+
+        book(id, "2030-01-08T06:00:00Z", topic = "").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.fieldErrors[?(@.field == 'topic')]") { isNotEmpty() }
+        }
+        assertEquals(0, bookingCount())
+    }
+
+    @Test
+    fun `тема из одних пробелов даёт 400`() {
+        val id = insertMeetingType(30)
+
+        book(id, "2030-01-08T06:00:00Z", topic = "   ").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("VALIDATION_ERROR") }
+            jsonPath("$.fieldErrors[0].field") { value("topic") }
+        }
+        assertEquals(0, bookingCount())
+    }
+
+    @Test
+    fun `запрос без темы даёт 400`() {
+        val id = insertMeetingType(30)
+
+        book(id, "2030-01-08T06:00:00Z", topic = null).andExpect { status { isBadRequest() } }
+        assertEquals(0, bookingCount())
+    }
+
+    @Test
+    fun `пробелы по краям темы обрезаются и не входят в длину`() {
+        val id = insertMeetingType(30)
+        val topic = "т".repeat(50)
+
+        book(id, "2030-01-08T06:00:00Z", topic = "  $topic  ").andExpect {
+            status { isCreated() }
+            jsonPath("$.topic") { value(topic) }
+        }
+        assertEquals(listOf(topic), savedTopics())
     }
 }

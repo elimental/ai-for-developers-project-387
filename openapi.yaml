@@ -162,6 +162,7 @@ components:
         - meetingTypeName
         - guestName
         - guestEmail
+        - topic
         - startTime
         - endTime
       properties:
@@ -180,6 +181,10 @@ components:
         guestEmail:
           type: string
           maxLength: 254
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 50
         startTime:
           type: string
           format: date-time
@@ -192,6 +197,7 @@ components:
         - meetingTypeId
         - guestName
         - guestEmail
+        - topic
         - startTime
       properties:
         meetingTypeId:
@@ -206,6 +212,10 @@ components:
           minLength: 3
           maxLength: 254
           pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+        topic:
+          type: string
+          minLength: 1
+          description: 'Тема встречи. После обрезки пробелов по краям: 1–50 символов (длину проверяет сервер, поэтому maxLength здесь не задан).'
         startTime:
           type: string
           format: date-time

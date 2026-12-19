@@ -4,6 +4,9 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
+  // Один воркер: все тесты делят одну БД, а пересекающиеся Бронирования запрещены (ADR 0001),
+  // поэтому параллельные файлы борются за одно и то же свободное время и дают случайный 409.
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {

@@ -20,7 +20,7 @@ test('список встреч владельца помещается в эк�
   const slots = await (await request.get(`/api/meeting-types/${id}/slots`)).json()
   expect(slots.length).toBeGreaterThan(0)
   const booked = await request.post('/api/bookings', {
-    data: { meetingTypeId: id, guestName, guestEmail, startTime: slots[0].startTime },
+    data: { meetingTypeId: id, guestName, guestEmail, topic: 'Тема', startTime: slots[0].startTime },
   })
   expect(booked.status()).toBe(201)
 
