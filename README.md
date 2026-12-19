@@ -199,3 +199,7 @@ docker run --rm -e PORT=8080 -p 8080:8080 calendar-app
 | **Где смотреть результат** | комментарий в issue; журнал — вкладка [Actions](../../actions/workflows/auto-triage.yml) |
 
 Модель, версия pi и способ запуска те же, что в [pi-agent](#агент-pi-в-github-actions).
+
+## Релизы и release-PR
+
+[`release-please.yml`](.github/workflows/release-please.yml) после каждого мержа в `main` создаёт или обновляет release-PR с версией и `CHANGELOG.md` по Conventional Commits. Он работает токеном `AGENT_GITHUB_TOKEN`, а не `GITHUB_TOKEN`: события от `GITHUB_TOKEN` не запускают воркфлоу, и на release-PR не стартовал бы обязательный статус `check` ruleset `main-protection`. Решение о мерже release-PR принимает человек. Для создания PR в Settings → Actions → General включён флаг **Allow GitHub Actions to create and approve pull requests**. Если проверки release-PR стоят в `action_required`, они ждут ручного подтверждения запуска.

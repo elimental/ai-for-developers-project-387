@@ -15,5 +15,9 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@v5
         with:
+          # Токен агента (fine-grained PAT), а не GITHUB_TOKEN: события от GITHUB_TOKEN не запускают
+          # воркфлоу, и на release-PR не стартовал бы обязательный статус check. Права PAT: Contents
+          # и Pull requests (read/write).
+          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
