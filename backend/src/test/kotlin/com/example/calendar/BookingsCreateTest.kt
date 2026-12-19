@@ -216,4 +216,73 @@ class BookingsCreateTest : IntegrationTest() {
         insertBooking(short, start.plusSeconds(3600), start.plusSeconds(5400))
         assertEquals(2, bookingCount())
     }
+
+    private fun savedTopics() = jdbc.queryForList("SELECT topic FROM booking", String::class.java)
+
+    @Test
+    fun `тема ровно из 50 символов принимается`() {
+        val id = insertMeetingType(30)
+        val topic = "т".repeat(50)
+
+        book(id, "2030-01-08T06:00:00Z", topic = topic).andExpect {
+            status { isCreated() }
+            jsonPath("$.topic") { value(topic) }
+        }
+        assertEquals(listOf(topic), savedTopics())
+    }
+
+    @Test
+    fun `тема из 51 символа даёт 400 и бронь не создаётся`() {
+        val id = insertMeetingType(30)
+
+        book(id, "2030-01-08T06:00:00Z", topic = "т".repeat(51)).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("VALIDATION_ERROR") }
+            jsonPath("$.fieldErrors[0].field") { value("topic") }
+        }
+        assertEquals(0, bookingCount())
+    }
+
+    @Test
+    fun `пустая тема даёт 400`() {
+        val id = insertMeetingType(30)
+
+        book(id, "2030-01-08T06:00:00Z", topic = "").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.fieldErrors[?(@.field == 'topic')]") { isNotEmpty() }
+        }
+        assertEquals(0, bookingCount())
+    }
+
+    @Test
+    fun `тема из одних пробелов даёт 400`() {
+        val id = insertMeetingType(30)
+
+        book(id, "2030-01-08T06:00:00Z", topic = "   ").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("VALIDATION_ERROR") }
+            jsonPath("$.fieldErrors[0].field") { value("topic") }
+        }
+        assertEquals(0, bookingCount())
+    }
+
+    @Test
+    fun `запрос без темы даёт 400`() {
+        val id = insertMeetingType(30)
+
+        book(id, "2030-01-08T06:00:00Z", topic = null).andExpect { status { isBadRequest() } }
+        assertEquals(0, bookingCount())
+    }
+
+    @Test
+    fun `пробелы по краям темы обрезаются и не входят в длину`() {
+        val id = insertMeetingType(30)
+        val topic = "т".repeat(50)
+
+        book(id, "2030-01-08T06:00:00Z", topic = "  $topic  ").andExpect {
+            status { isCreated() }
+            jsonPath("$.topic") { value(topic) }
+        }
+        assertEquals(listOf(topic), savedTopics())
+    }
 }
