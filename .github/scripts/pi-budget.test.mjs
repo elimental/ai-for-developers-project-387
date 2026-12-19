@@ -1,5 +1,6 @@
 // Запуск: node --test .github/scripts/
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { countSpent, runName } from "./pi-budget.mjs";
 
@@ -36,4 +37,14 @@ test("посторонние задания не считаются", () => {
 
 test("имя прогона содержит номер PR", () => {
   assert.equal(runName(12), "pi-agent #12");
+});
+
+test("run-name воркфлоу pi-agent совпадает с именем, по которому счётчик ищет прогоны", () => {
+  const yml = readFileSync(new URL("../workflows/pi-agent.yml", import.meta.url), "utf8");
+  const raw = yml.match(/^run-name:\s*(.*)$/m)?.[1];
+  assert.ok(raw, "в pi-agent.yml нет run-name");
+  // Без кавычек «#» с пробелом перед ним — комментарий YAML, и имя теряет номер PR.
+  assert.match(raw, /^(".*"|'.*')\s*$/, "run-name должен быть в кавычках");
+  const rendered = raw.slice(1, -1).replace(/\$\{\{[^}]*\}\}/g, "123");
+  assert.equal(rendered, runName(123));
 });

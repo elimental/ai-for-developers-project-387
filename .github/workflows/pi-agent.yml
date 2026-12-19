@@ -6,7 +6,8 @@ name: pi-agent
 # pi (вызов модели) → report (итог при неуспехе, без модели).
 
 # Имя прогона нужно счётчику попыток (.github/scripts/pi-budget.mjs): по нему находятся прогоны одного PR.
-run-name: pi-agent #${{ github.event.issue.number || github.event.pull_request.number }}
+# Значение в кавычках: без них «#» с пробелом перед ним в YAML начинает комментарий и имя обрезается.
+run-name: "pi-agent #${{ github.event.issue.number || github.event.pull_request.number }}"
 
 on:
   issue_comment:
