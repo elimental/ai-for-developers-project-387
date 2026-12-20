@@ -47,6 +47,9 @@ const blocked = [
   "gh issue comment 1 --body-file -",
   "gh issue comment 1 --body-file",
   'gh issue create --title x --body-file "/etc/passwd"',
+  // склеенные короткие флаги
+  "gh issue create -eRother/repo --title x",
+  "gh issue create -we --title x",
   // флаг отдельным словом после закрытой кавычки
   'gh issue create --title "x" "-e"',
   'gh issue create --title "x',
@@ -56,7 +59,7 @@ for (const c of ok) assert.equal(checkCommand(c), undefined, `должна пр�
 for (const c of blocked) assert.notEqual(checkCommand(c), undefined, `должна блокироваться: ${c}`);
 
 const cwd = "/tmp/agent-work";
-for (const p of ["body.md", "./body.md", "sub/body.md", "/tmp/agent-work/body.md"]) {
+for (const p of ["body.md", "..body.md", "./body.md", "sub/body.md", "/tmp/agent-work/body.md"]) {
   assert.equal(checkPath(p, cwd), undefined, `путь должен пройти: ${p}`);
 }
 for (const p of ["../x.md", "/etc/passwd", "/proc/self/environ", "/tmp/agent-work/../x", "/tmp/agent-workx/a", ".", ""]) {

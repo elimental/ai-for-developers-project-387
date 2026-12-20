@@ -12,7 +12,7 @@
  *
  * Тест: `node --experimental-strip-types .github/pi/audit-bash.test.ts`.
  */
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const SHELL_SYNTAX = /[|;&<>`$(){}\\\n\r]/;
@@ -65,6 +65,8 @@ export function checkCommand(command: string): string | undefined {
   if (!tokens) return "незакрытая кавычка.";
   for (const token of tokens) {
     if (FORBIDDEN_TOKEN.test(token)) return "флаг запрещён (--repo, --web, --editor, --recover).";
+    // Склеенные короткие флаги (-eRx, -we) могут скрыть -R/-e/-w; единственный допустимый кластер — -F<имя файла>.
+    if (/^-[A-Za-z]./.test(token) && !token.startsWith("-F")) return "склеенные короткие флаги запрещены: пишите флаги по отдельности.";
   }
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -85,7 +87,7 @@ export function checkCommand(command: string): string | undefined {
 export function checkPath(path: string, cwd: string, allowRoot = false): string | undefined {
   const rel = relative(cwd, resolve(cwd, path));
   if (rel === "") return allowRoot ? undefined : "нужен путь к файлу внутри рабочего каталога.";
-  if (rel.startsWith("..") || isAbsolute(rel)) return "доступ разрешён только внутри рабочего каталога.";
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return "доступ разрешён только внутри рабочего каталога.";
   return undefined;
 }
 
