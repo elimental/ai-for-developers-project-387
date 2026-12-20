@@ -34,11 +34,12 @@ jobs:
           (cd frontend && npm ci)
           (cd e2e && npm ci)
 
-      # Скрипты агента: предел запусков на PR и ограничение оболочки авторевью только чтением.
+      # Скрипты агента: предел запусков на PR, ограничение оболочки авторевью и аудита, сводка Lighthouse.
       - name: Test agent workflow scripts
         run: |
           node --test .github/scripts/*.test.mjs
           node --experimental-strip-types .github/pi/readonly-bash.test.ts
+          node --experimental-strip-types .github/pi/audit-bash.test.ts
 
       - name: Install Chromium (system deps)
         run: cd e2e && npx playwright install --with-deps chromium
